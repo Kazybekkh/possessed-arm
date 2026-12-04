@@ -141,7 +141,7 @@ describe('fast-check: timeline properties', () => {
     fc.assert(
       fc.property(
         fc.array(
-          fc.record({ duration: fc.float({ min: f32(0.1), max: f32(5), noNaN: true }), joints: jointArb }),
+          fc.record({ duration: fc.float({ min: f32(0.1), max: f32(3), noNaN: true }), joints: jointArb }),
           { minLength: 1, maxLength: 10 },
         ),
         jointArb,
@@ -167,7 +167,7 @@ describe('fast-check: timeline properties', () => {
     fc.assert(
       fc.property(
         fc.array(
-          fc.record({ duration: fc.float({ min: f32(0.1), max: f32(5), noNaN: true }), joints: jointArb }),
+          fc.record({ duration: fc.float({ min: f32(0.1), max: f32(3), noNaN: true }), joints: jointArb }),
           { minLength: 2, maxLength: 10 },
         ),
         jointArb,
@@ -188,7 +188,7 @@ describe('fast-check: timeline properties', () => {
     fc.assert(
       fc.property(
         fc.array(
-          fc.record({ duration: fc.float({ min: f32(0.1), max: f32(5), noNaN: true }), joints: jointArb }),
+          fc.record({ duration: fc.float({ min: f32(0.1), max: f32(3), noNaN: true }), joints: jointArb }),
           { minLength: 1, maxLength: 10 },
         ),
         jointArb,

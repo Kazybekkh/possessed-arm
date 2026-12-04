@@ -47,7 +47,10 @@ Required schema:
 Rules:
 - Include 2 to 8 steps.
 - All joint values must be finite numbers within their limits.
-- Each step must have EITHER "joints" OR "pose" (not both), where pose is one of: rest, wave_a, wave_b, wave_c, point, bow_down, bow_up.
+- Each step must have EITHER "joints" OR "pose" (not both), where pose is one of: rest, wave_a, wave_b, wave_c, point, bow_down, bow_up, reach_skull, grasp_skull, lift_skull, carry_skull, over_cauldron, drop_cauldron, write_a, write_b, write_c, write_d.
+- For a wave, use wave_a, wave_b, wave_c, wave_b, and rest. For a bow, use bow_down, bow_up, and rest.
+- To pick up the skull, use reach_skull, grasp_skull, lift_skull, and rest. Add "event": {"kind":"grasp","prop":"skull"} only on grasp_skull.
+- To place a held skull in the cauldron, use lift_skull, carry_skull, over_cauldron, drop_cauldron, and rest. Add "event": {"kind":"release","prop":"skull"} only on drop_cauldron.
 - Never include unknown fields.
 - The reply must be short, spooky, and in-character.`;
 
@@ -79,23 +82,22 @@ export const onRequestPost: (ctx: { request: Request; env: Env }) => Promise<Res
 
   let rawPlan: unknown;
   try {
-    const response = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+    const response = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: command },
       ],
       response_format: { type: 'json_object' },
       max_tokens: 800,
-      temperature: 0.7,
+      temperature: 0.2,
     });
 
-    // Workers AI returns { response: string } for text models
-    const aiResp = response as { response?: string };
-    if (!aiResp?.response) {
+    const output = (response as { response?: unknown })?.response;
+    if (!output) {
       return jsonError('AI returned empty response', 502);
     }
 
-    rawPlan = JSON.parse(aiResp.response);
+    rawPlan = typeof output === 'string' ? JSON.parse(output) : output;
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'AI error';
     return jsonError(`AI request failed: ${msg}`, 502);
