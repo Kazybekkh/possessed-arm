@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { skullDropPosition } from './skull.js';
+import { isAboveCauldron, skullDropPosition } from './skull.js';
+
+describe('isAboveCauldron', () => {
+  it('accepts aligned releases and rejects horizontal misses', () => {
+    expect(isAboveCauldron(0.16, 0.32, 0.1)).toBe(true);
+    expect(isAboveCauldron(0.22, 0.38, 0.1)).toBe(true);
+    expect(isAboveCauldron(0.24, 0.4, 0.1)).toBe(false);
+  });
+});
 
 describe('skullDropPosition', () => {
   it.each([

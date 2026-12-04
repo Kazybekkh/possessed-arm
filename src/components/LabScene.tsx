@@ -12,7 +12,7 @@ import type { URDFRobot } from 'urdf-loader';
 import { ZERO_POSE, JOINT_NAMES, type JointVector } from '../engine/joints.js';
 import type { NormalizedPlan } from '../engine/plan.js';
 import { buildTimeline, sampleTimeline, timelineDuration } from '../engine/interpolation.js';
-import { BENCH_DEPTH, BENCH_THICKNESS, BENCH_WIDTH, BENCH_Y, FLOOR_Y, skullDropPosition, type SkullPosition } from '../engine/skull.js';
+import { BENCH_DEPTH, BENCH_THICKNESS, BENCH_WIDTH, BENCH_Y, FLOOR_Y, SKULL_DROP, isAboveCauldron, skullDropPosition, type SkullPosition } from '../engine/skull.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -122,15 +122,13 @@ const SKULL_REST: SkullPosition = [0.26, -0.515, 0.095];
 
 function Skull({ held, inCauldron, gripperWorldPos, restPosition }: SkullProps) {
   const groupRef = useRef<THREE.Group>(null);
-  // Inside cauldron: at over_cauldron x,z with skull settled in cauldron bowl
-  const cauldronPos: [number, number, number] = [0.16, -0.465, 0.32];
 
   useFrame(() => {
     if (!groupRef.current) return;
     if (held) {
       groupRef.current.position.copy(gripperWorldPos);
     } else if (inCauldron) {
-      groupRef.current.position.set(...cauldronPos);
+      groupRef.current.position.set(...SKULL_DROP);
     } else {
       groupRef.current.position.set(...restPosition);
     }
@@ -542,11 +540,6 @@ export function LabScene({ plan, onPropEvent, onPropState, reducedMotion }: LabS
   const skullInCauldronRef = useRef(false);
   const skullRestPositionRef = useRef<SkullPosition>(SKULL_REST);
 
-  /**
-   * Cauldron position: bench surface at drop_cauldron gripper_frame world coords.
-   * Computed via FK: urdf(x,y,z) → world(x*2.2, z*2.2-0.57, -y*2.2).
-   */
-  const CAULDRON_POS   = useMemo(() => new THREE.Vector3(0.16, -0.500, 0.32), []);
   /** Max gripper-to-target distance (world metres) for a prop event to fire. */
   const REACH_THRESHOLD = 0.10;
 
@@ -564,7 +557,7 @@ export function LabScene({ plan, onPropEvent, onPropState, reducedMotion }: LabS
         }
       } else if (kind === 'release') {
         if (skullHeldRef.current) {
-          const inCauldron = atGripperPos.distanceTo(CAULDRON_POS) <= REACH_THRESHOLD;
+          const inCauldron = isAboveCauldron(atGripperPos.x, atGripperPos.z, REACH_THRESHOLD);
           if (!inCauldron) {
             const position = skullDropPosition(atGripperPos.x, atGripperPos.z);
             skullRestPositionRef.current = position;
@@ -586,7 +579,7 @@ export function LabScene({ plan, onPropEvent, onPropState, reducedMotion }: LabS
       skullHeld: skullHeldRef.current,
       skullInCauldron: skullInCauldronRef.current,
     });
-  }, [CAULDRON_POS, REACH_THRESHOLD]);
+  }, [REACH_THRESHOLD]);
 
   useEffect(() => {
     if (!plan) return;
