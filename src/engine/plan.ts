@@ -26,7 +26,7 @@ export interface PlanStep {
   /** Named pose from the pose library, OR explicit joint targets. */
   pose?: string;
   joints?: Partial<Record<string, number>>;
-  /** Optional prop event fired at the start of this segment boundary. */
+  /** Optional prop event fired when the step reaches its target. */
   event?: PropEvent;
 }
 

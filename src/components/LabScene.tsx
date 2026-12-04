@@ -114,24 +114,27 @@ interface SkullProps {
   gripperWorldPos: THREE.Vector3;
 }
 
+const SKULL_REST: [number, number, number] = [0.26, -0.515, 0.095];
+const SKULL_DROP: [number, number, number] = [0.16, -0.465, 0.32];
+const CAULDRON_POSITION: [number, number, number] = [0.16, -0.5, 0.32];
+const REACH_THRESHOLD = 0.1;
+
 function Skull({ held, inCauldron, gripperWorldPos }: SkullProps) {
   const groupRef = useRef<THREE.Group>(null);
-  const restPos: [number, number, number] = [-0.45, -0.52, 0.0];
-  const cauldronPos: [number, number, number] = [0.6, -0.42, 0.0];
 
   useFrame(() => {
     if (!groupRef.current) return;
     if (held) {
       groupRef.current.position.copy(gripperWorldPos);
     } else if (inCauldron) {
-      groupRef.current.position.set(...cauldronPos);
+      groupRef.current.position.set(...SKULL_DROP);
     } else {
-      groupRef.current.position.set(...restPos);
+      groupRef.current.position.set(...SKULL_REST);
     }
   });
 
   return (
-    <group ref={groupRef} position={restPos}>
+    <group ref={groupRef} position={SKULL_REST}>
       <mesh position={[0, 0.045, 0]}>
         <sphereGeometry args={[0.055, 10, 8]} />
         <meshStandardMaterial color="#d4c8a0" roughness={0.6} />
@@ -173,7 +176,7 @@ function Cauldron({ bubbling, reducedMotion }: { bubbling: boolean; reducedMotio
   });
 
   return (
-    <group position={[0.6, -0.56, 0.0]}>
+    <group position={CAULDRON_POSITION}>
       <mesh>
         <cylinderGeometry args={[0.09, 0.07, 0.14, 12]} />
         <meshStandardMaterial color="#1a1a1a" roughness={0.3} metalness={0.6} />
@@ -268,6 +271,7 @@ function RobotLoader({ onRobot, onError, joints }: RobotLoaderProps) {
       (robot) => {
         robot.rotation.x = -Math.PI / 2;
         robot.position.set(0, -0.57, 0);
+        robot.scale.setScalar(2.2);
 
         robot.traverse((child) => {
           if ((child as THREE.Mesh).isMesh) {
@@ -378,17 +382,19 @@ export function LabScene({ plan, onPropEvent, onPropState, reducedMotion }: LabS
   const skullHeldRef = useRef(false);
   const skullInCauldronRef = useRef(false);
 
-  const handlePropEvent = useCallback((kind: string, prop: string) => {
+  const handlePropEvent = useCallback((kind: string, prop: string, gripper: THREE.Vector3) => {
     if (prop === 'skull') {
       if (kind === 'grasp') {
         // Only attach if the skull is available (not already held or in cauldron)
-        if (!skullHeldRef.current && !skullInCauldronRef.current) {
+        if (!skullHeldRef.current && !skullInCauldronRef.current &&
+            gripper.distanceTo(new THREE.Vector3(...SKULL_REST)) <= REACH_THRESHOLD) {
           skullHeldRef.current = true;
           setSkullHeld(true);
           setSkullInCauldron(false);
         }
       } else if (kind === 'release') {
-        if (!skullHeldRef.current) return;
+        if (!skullHeldRef.current ||
+            gripper.distanceTo(new THREE.Vector3(...SKULL_DROP)) > REACH_THRESHOLD) return;
         skullHeldRef.current = false;
         skullInCauldronRef.current = true;
         setSkullHeld(false);
@@ -424,9 +430,14 @@ export function LabScene({ plan, onPropEvent, onPropState, reducedMotion }: LabS
 
       for (let i = 0; i < segments.length; i++) {
         const seg = segments[i];
-        if (!firedRef.current.has(i) && elapsed >= seg.startTime) {
+        if (!firedRef.current.has(i) && elapsed >= seg.endTime) {
           const ev = plan.steps[seg.stepIndex]?.event;
-          if (ev) handlePropEvent(ev.kind, ev.prop);
+          const frame = robotInstance.frames?.['gripper_frame_link'];
+          if (ev && frame) {
+            for (const name of JOINT_NAMES) robotInstance.setJointValue(name, seg.end[name]);
+            handlePropEvent(ev.kind, ev.prop, frame.getWorldPosition(new THREE.Vector3()));
+            for (const name of JOINT_NAMES) robotInstance.setJointValue(name, pose[name]);
+          }
           firedRef.current.add(i);
         }
       }
