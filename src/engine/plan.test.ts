@@ -85,6 +85,17 @@ describe('validatePlan - rejects malformed inputs', () => {
     expect(validatePlan(makePlan({}, { joints: undefined, pose: 'nonexistent_pose' })).ok).toBe(false);
   });
 
+  it('rejects inherited names as poses', () => {
+    expect(validatePlan(makePlan({}, { joints: undefined, pose: 'constructor' })).ok).toBe(false);
+  });
+
+  it('rejects missing or unknown joint names', () => {
+    const { gripper, ...missing } = BASE_STEP.joints;
+    expect(validatePlan(makePlan({}, { joints: missing })).ok).toBe(false);
+    expect(validatePlan(makePlan({}, { joints: { ...missing, grip: gripper } })).ok).toBe(false);
+    expect(validatePlan(makePlan({}, { joints: { ...BASE_STEP.joints, grip: gripper } })).ok).toBe(false);
+  });
+
   it('rejects a step with NaN joint value', () => {
     expect(validatePlan(makePlan({}, { joints: { ...BASE_STEP.joints, shoulder_pan: NaN } })).ok).toBe(false);
   });
