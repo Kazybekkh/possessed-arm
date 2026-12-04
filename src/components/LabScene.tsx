@@ -388,6 +388,7 @@ export function LabScene({ plan, onPropEvent, onPropState, reducedMotion }: LabS
           setSkullInCauldron(false);
         }
       } else if (kind === 'release') {
+        if (!skullHeldRef.current) return;
         skullHeldRef.current = false;
         skullInCauldronRef.current = true;
         setSkullHeld(false);
