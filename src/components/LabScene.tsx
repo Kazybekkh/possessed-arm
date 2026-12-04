@@ -12,7 +12,7 @@ import type { URDFRobot } from 'urdf-loader';
 import { ZERO_POSE, JOINT_NAMES, type JointVector } from '../engine/joints.js';
 import type { NormalizedPlan } from '../engine/plan.js';
 import { buildTimeline, sampleTimeline, timelineDuration } from '../engine/interpolation.js';
-import { BENCH_DEPTH, BENCH_THICKNESS, BENCH_WIDTH, BENCH_Y, FLOOR_Y, skullDropPosition, type SkullPosition } from '../engine/skull.js';
+import { BENCH_DEPTH, BENCH_THICKNESS, BENCH_WIDTH, BENCH_Y, FLOOR_Y, SKULL_DROP, isAboveCauldron, skullDropPosition, type SkullPosition } from '../engine/skull.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -117,7 +117,6 @@ interface SkullProps {
 }
 
 const SKULL_REST: [number, number, number] = [0.26, -0.515, 0.095];
-const SKULL_DROP: [number, number, number] = [0.16, -0.465, 0.32];
 const CAULDRON_POSITION: [number, number, number] = [0.16, -0.5, 0.32];
 const REACH_THRESHOLD = 0.1;
 
@@ -398,7 +397,7 @@ export function LabScene({ plan, onPropEvent, onPropState, reducedMotion }: LabS
         }
       } else if (kind === 'release') {
         if (!skullHeldRef.current) return;
-        const inCauldron = gripper.distanceTo(new THREE.Vector3(...CAULDRON_POSITION)) <= REACH_THRESHOLD;
+        const inCauldron = isAboveCauldron(gripper.x, gripper.z, REACH_THRESHOLD);
         if (!inCauldron) {
           const position = skullDropPosition(gripper.x, gripper.z);
           skullRestPositionRef.current = position;
