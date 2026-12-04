@@ -110,7 +110,7 @@ export const onRequestPost: (ctx: { request: Request; env: Env }) => Promise<Res
     );
   }
 
-  return new Response(JSON.stringify({ version: 1, reply: result.plan.reply, steps: result.plan.steps.map((s) => ({ duration: s.duration, joints: s.joints })) }), {
+  return new Response(JSON.stringify({ version: 1, ...result.plan }), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },
   });
