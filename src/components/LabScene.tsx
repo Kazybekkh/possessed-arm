@@ -568,18 +568,11 @@ export function LabScene({ plan, onPropEvent, onPropState, reducedMotion }: LabS
           accepted = true;
         }
       } else if (kind === 'release') {
-        if (skullHeldRef.current) {
-          // Only drop into cauldron if gripper is close enough; otherwise return to bench
-          const dist = atGripperPos.distanceTo(CAULDRON_POS);
-          if (dist <= REACH_THRESHOLD) {
-            skullHeldRef.current = false;
-            skullInCauldronRef.current = true;
-            setSkullHeld(false);
-            setSkullInCauldron(true);
-          } else {
-            skullHeldRef.current = false;
-            setSkullHeld(false);
-          }
+        if (skullHeldRef.current && atGripperPos.distanceTo(CAULDRON_POS) <= REACH_THRESHOLD) {
+          skullHeldRef.current = false;
+          skullInCauldronRef.current = true;
+          setSkullHeld(false);
+          setSkullInCauldron(true);
           accepted = true;
         }
         // If skull was not held, ignore the release entirely
@@ -620,15 +613,13 @@ export function LabScene({ plan, onPropEvent, onPropState, reducedMotion }: LabS
         const seg = segments[i];
         if (!firedRef.current.has(i) && elapsed >= seg.endTime) {
           const ev = plan.steps[seg.stepIndex]?.event;
-          if (ev) {
+          const frame = robotInstance.frames?.['gripper_frame_link'];
+          if (ev && frame) {
             // Snap to the segment's end pose to get the exact gripper position
             for (const name of JOINT_NAMES) {
               robotInstance.setJointValue(name, seg.end[name]);
             }
-            const frame = robotInstance.frames?.['gripper_frame_link'];
-            const atPos = new THREE.Vector3();
-            if (frame) frame.getWorldPosition(atPos);
-            handlePropEvent(ev.kind, ev.prop, atPos);
+            handlePropEvent(ev.kind, ev.prop, frame.getWorldPosition(new THREE.Vector3()));
             // Restore the current interpolated pose
             for (const name of JOINT_NAMES) {
               robotInstance.setJointValue(name, pose[name]);

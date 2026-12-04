@@ -5,7 +5,7 @@
  * Only structurally valid, bounded plans may reach the animation layer.
  */
 
-import { clampVector, isFiniteVector, JOINT_NAMES, type JointVector, ZERO_POSE } from './joints.js';
+import { clampVector, isFiniteVector, JOINT_NAMES, type JointVector } from './joints.js';
 import { POSE_LIBRARY } from './poses.js';
 
 // ---------------------------------------------------------------------------
@@ -26,7 +26,7 @@ export interface PlanStep {
   /** Named pose from the pose library, OR explicit joint targets. */
   pose?: string;
   joints?: Partial<Record<string, number>>;
-  /** Optional prop event fired at the start of this segment boundary. */
+  /** Optional prop event fired when the step reaches its target. */
   event?: PropEvent;
 }
 
@@ -179,34 +179,23 @@ export function validatePlan(raw: unknown): ValidationResult {
 
     if (hasPose) {
       const poseName = s['pose'];
-      if (typeof poseName !== 'string' || !(poseName in POSE_LIBRARY)) {
+      if (typeof poseName !== 'string' || !Object.hasOwn(POSE_LIBRARY, poseName)) {
         errors.push({ tag: 'step_unknown_pose', index: i, name: String(poseName) });
         continue;
       }
       joints = POSE_LIBRARY[poseName as keyof typeof POSE_LIBRARY];
     } else {
       const jRaw = s['joints'];
-      if (!isRecord(jRaw)) {
+      if (
+        !isRecord(jRaw) ||
+        Object.keys(jRaw).length !== JOINT_NAMES.length ||
+        !JOINT_NAMES.every((name) => Object.hasOwn(jRaw, name)) ||
+        !isFiniteVector(jRaw)
+      ) {
         errors.push({ tag: 'step_bad_joints', index: i });
         continue;
       }
-      // Build partial vector from raw, ignoring unknown joint names
-      const partial: Partial<JointVector> = { ...ZERO_POSE };
-      for (const n of JOINT_NAMES) {
-        const val = jRaw[n];
-        if (val !== undefined) {
-          if (typeof val !== 'number' || !isFinite(val)) {
-            errors.push({ tag: 'step_bad_joints', index: i });
-            break;
-          }
-          partial[n] = val;
-        }
-      }
-      if (!isFiniteVector(partial)) {
-        errors.push({ tag: 'step_bad_joints', index: i });
-        continue;
-      }
-      joints = clampVector(partial);
+      joints = clampVector(jRaw);
     }
 
     // Optional prop event

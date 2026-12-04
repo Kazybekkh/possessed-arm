@@ -46,7 +46,7 @@ function normalize(text: string): string {
 /** Routing table: normalized phrase fragments -> demo key. */
 const ROUTES: Array<{ patterns: string[]; demo: string }> = [
   { patterns: ['wave', 'hello', 'greet'], demo: 'wave' },
-  { patterns: ['point', 'accuse', 'you'], demo: 'point' },
+  { patterns: ['point', 'accuse'], demo: 'point' },
   {
     patterns: ['grab and place', 'pick up and place', 'move the skull', 'carry the skull', 'pick place', 'take skull to cauldron'],
     demo: 'grab_and_place',
@@ -67,6 +67,7 @@ const ROUTES: Array<{ patterns: string[]; demo: string }> = [
     patterns: ['bow', 'kneel', 'curtsy'],
     demo: 'bow',
   },
+  { patterns: ['you'], demo: 'point' },
 ];
 
 export function parseCommand(input: string): ParseResult {
@@ -75,7 +76,7 @@ export function parseCommand(input: string): ParseResult {
   // Try routes in order - longer/more-specific patterns first
   for (const route of ROUTES) {
     for (const pattern of route.patterns) {
-      if (norm.includes(pattern)) {
+      if (pattern === 'you' ? norm === pattern : ` ${norm} `.includes(` ${pattern} `)) {
         const fn = DEMOS[route.demo];
         if (fn) {
           return { kind: 'success', plan: fn(), source: 'local' };
