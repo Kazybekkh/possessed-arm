@@ -79,7 +79,7 @@ export const onRequestPost: (ctx: { request: Request; env: Env }) => Promise<Res
 
   let rawPlan: unknown;
   try {
-    const response = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+    const response = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: command },
