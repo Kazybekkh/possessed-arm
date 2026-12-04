@@ -5,6 +5,12 @@ import { buildTimeline, sampleTimeline, timelineDuration } from './interpolation
 import { ZERO_POSE } from './joints.js';
 
 describe('parseCommand - known commands', () => {
+  it('routes polite commands by their action, not by "you"', () => {
+    expect(parseCommand('Can you bow?')).toEqual(parseCommand('bow'));
+    expect(parseCommand('Could you grab the skull?')).toEqual(parseCommand('grab the skull'));
+    expect(parseCommand('you')).toEqual(parseCommand('point'));
+  });
+
   const cases: Array<[string, string]> = [
     ['wave', 'wave'],
     ['Wave at me!', 'wave'],
