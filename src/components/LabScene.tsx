@@ -402,7 +402,7 @@ export function LabScene({ plan, onPropEvent, onPropState, reducedMotion }: LabS
   }, []);
 
   useEffect(() => {
-    if (!plan) return;
+    if (!plan || !robotInstance) return;
     if (rafRef.current) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = 0;
@@ -439,7 +439,7 @@ export function LabScene({ plan, onPropEvent, onPropState, reducedMotion }: LabS
 
     rafRef.current = requestAnimationFrame(tick);
     return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
-  }, [plan, handlePropEvent]);
+  }, [plan, robotInstance, handlePropEvent]);
 
   if (modelError) {
     return (
