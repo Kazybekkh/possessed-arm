@@ -60,7 +60,6 @@ export function CommandPanel({ onCommand, onSubmitReady, disabled, speechEnabled
   const [input, setInput] = useState('');
   const [status, setStatus] = useState<'idle' | 'thinking' | 'done'>('idle');
   const [lastResult, setLastResult] = useState<CommandResult | null>(null);
-  const cloudAvailableRef = useRef<boolean | null>(null);
   const [cloudDisplay, setCloudDisplay] = useState<boolean | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -70,19 +69,8 @@ export function CommandPanel({ onCommand, onSubmitReady, disabled, speechEnabled
       if (!trimmed) return;
       setInput('');
       setStatus('thinking');
-      let result: CommandResult | null = null;
-
-      // Try cloud first
-      if (cloudAvailableRef.current !== false) {
-        result = await callCloudApi(trimmed);
-        if (result) {
-          cloudAvailableRef.current = true;
-          setCloudDisplay(true);
-        } else {
-          cloudAvailableRef.current = false;
-          setCloudDisplay(false);
-        }
-      }
+      let result = await callCloudApi(trimmed);
+      setCloudDisplay(result !== null);
 
       // Fall back to local parser
       if (!result) {
