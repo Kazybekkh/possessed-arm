@@ -84,9 +84,11 @@ html, body {
   text-shadow: 0 0 24px rgba(192, 96, 240, 0.7), 0 0 48px rgba(100, 0, 150, 0.4);
 }
 
-.skull-icon {
-  margin-right: 0.4em;
-  font-size: 0.9em;
+.ghost-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-ghost);
+  filter: drop-shadow(0 0 6px rgba(192, 96, 240, 0.8));
 }
 
 .app-subtitle {

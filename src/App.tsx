@@ -39,7 +39,13 @@ export default function App() {
     <div className="app-root">
       <header className="app-header">
         <h1 className="app-title">
-          <span className="skull-icon" aria-hidden="true">💀</span>
+          <span className="ghost-icon" aria-hidden="true">
+            <svg width="0.85em" height="0.85em" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style={{verticalAlign: 'middle', marginRight: '0.3em'}}>
+              <path d="M16 2C9.373 2 4 7.373 4 14v12l3-2 3 2 3-2 3 2 3-2 3 2 3-2V14C26 7.373 20.627 2 16 2Z" fill="currentColor" opacity="0.85"/>
+              <circle cx="12" cy="14" r="2" fill="#050305"/>
+              <circle cx="20" cy="14" r="2" fill="#050305"/>
+            </svg>
+          </span>
           Possessed Arm
         </h1>
         <p className="app-subtitle">The ghost awaits your command...</p>
@@ -57,8 +63,6 @@ export default function App() {
           <CommandPanel
             onCommand={handleCommand}
             onSubmitReady={(fn) => { submitRef.current = fn; }}
-            speechEnabled={speechEnabled}
-            onSpeechToggle={setSpeechEnabled}
           />
           <PushToTalk
             onTranscript={handleTranscript}

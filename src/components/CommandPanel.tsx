@@ -21,8 +21,6 @@ export interface CommandPanelProps {
   onCommand: (result: CommandResult) => void;
   onSubmitReady?: (submit: (text: string) => void) => void;
   disabled?: boolean;
-  speechEnabled?: boolean;
-  onSpeechToggle?: (enabled: boolean) => void;
 }
 
 const API_TIMEOUT_MS = 7000;
@@ -56,7 +54,7 @@ async function callCloudApi(text: string): Promise<CommandResult | null> {
   }
 }
 
-export function CommandPanel({ onCommand, onSubmitReady, disabled, speechEnabled, onSpeechToggle }: CommandPanelProps) {
+export function CommandPanel({ onCommand, onSubmitReady, disabled }: CommandPanelProps) {
   const [input, setInput] = useState('');
   const [status, setStatus] = useState<'idle' | 'thinking' | 'done'>('idle');
   const [lastResult, setLastResult] = useState<CommandResult | null>(null);
@@ -201,18 +199,6 @@ export function CommandPanel({ onCommand, onSubmitReady, disabled, speechEnabled
             ))}
           </ul>
         </div>
-      )}
-
-      {/* Speech toggle */}
-      {onSpeechToggle !== undefined && (
-        <label className="speech-toggle" aria-label="Enable spoken ghost replies">
-          <input
-            type="checkbox"
-            checked={speechEnabled ?? false}
-            onChange={(e) => onSpeechToggle(e.target.checked)}
-          />
-          <span>Speak replies</span>
-        </label>
       )}
 
       {/* Source status */}
