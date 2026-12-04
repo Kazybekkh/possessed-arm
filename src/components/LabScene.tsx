@@ -12,6 +12,7 @@ import type { URDFRobot } from 'urdf-loader';
 import { ZERO_POSE, JOINT_NAMES, type JointVector } from '../engine/joints.js';
 import type { NormalizedPlan } from '../engine/plan.js';
 import { buildTimeline, sampleTimeline, timelineDuration } from '../engine/interpolation.js';
+import { BENCH_DEPTH, BENCH_THICKNESS, BENCH_WIDTH, BENCH_Y, FLOOR_Y, skullDropPosition, type SkullPosition } from '../engine/skull.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -35,9 +36,9 @@ export interface LabSceneProps {
 
 function Workbench() {
   return (
-    <group position={[0, -0.6, 0]}>
+    <group position={[0, BENCH_Y, 0]}>
       <mesh receiveShadow position={[0, 0, 0]}>
-        <boxGeometry args={[2.4, 0.06, 1.0]} />
+        <boxGeometry args={[BENCH_WIDTH, BENCH_THICKNESS, BENCH_DEPTH]} />
         <meshStandardMaterial color="#2a1a0a" roughness={0.9} metalness={0.05} />
       </mesh>
       {([[-1.0, -0.4, 0.4], [1.0, -0.4, 0.4], [-1.0, -0.4, -0.4], [1.0, -0.4, -0.4]] as [number,number,number][]).map((pos, i) => (
@@ -112,6 +113,7 @@ interface SkullProps {
   held: boolean;
   inCauldron: boolean;
   gripperWorldPos: THREE.Vector3;
+  restPosition: SkullPosition;
 }
 
 const SKULL_REST: [number, number, number] = [0.26, -0.515, 0.095];
@@ -119,7 +121,7 @@ const SKULL_DROP: [number, number, number] = [0.16, -0.465, 0.32];
 const CAULDRON_POSITION: [number, number, number] = [0.16, -0.5, 0.32];
 const REACH_THRESHOLD = 0.1;
 
-function Skull({ held, inCauldron, gripperWorldPos }: SkullProps) {
+function Skull({ held, inCauldron, gripperWorldPos, restPosition }: SkullProps) {
   const groupRef = useRef<THREE.Group>(null);
 
   useFrame(() => {
@@ -129,12 +131,12 @@ function Skull({ held, inCauldron, gripperWorldPos }: SkullProps) {
     } else if (inCauldron) {
       groupRef.current.position.set(...SKULL_DROP);
     } else {
-      groupRef.current.position.set(...SKULL_REST);
+      groupRef.current.position.set(...restPosition);
     }
   });
 
   return (
-    <group ref={groupRef} position={SKULL_REST}>
+    <group ref={groupRef} position={restPosition}>
       <mesh position={[0, 0.045, 0]}>
         <sphereGeometry args={[0.055, 10, 8]} />
         <meshStandardMaterial color="#d4c8a0" roughness={0.6} />
@@ -213,7 +215,7 @@ function Cauldron({ bubbling, reducedMotion }: { bubbling: boolean; reducedMotio
 function LabEnvironment() {
   return (
     <>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.9, 0]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR_Y, 0]} receiveShadow>
         <planeGeometry args={[8, 8]} />
         <meshStandardMaterial color="#1a1612" roughness={1.0} />
       </mesh>
@@ -367,6 +369,7 @@ export function LabScene({ plan, onPropEvent, onPropState, reducedMotion }: LabS
   const [gripperPos, setGripperPos] = useState(() => new THREE.Vector3());
   const [skullHeld, setSkullHeld] = useState(false);
   const [skullInCauldron, setSkullInCauldron] = useState(false);
+  const [skullRestPosition, setSkullRestPosition] = useState<SkullPosition>(SKULL_REST);
 
   const rafRef = useRef<number>(0);
   const currentPoseRef = useRef<JointVector>({ ...ZERO_POSE });
@@ -381,24 +384,30 @@ export function LabScene({ plan, onPropEvent, onPropState, reducedMotion }: LabS
   // Ref to current prop state so the callback can read it without stale closure
   const skullHeldRef = useRef(false);
   const skullInCauldronRef = useRef(false);
+  const skullRestPositionRef = useRef<SkullPosition>(SKULL_REST);
 
   const handlePropEvent = useCallback((kind: string, prop: string, gripper: THREE.Vector3) => {
     if (prop === 'skull') {
       if (kind === 'grasp') {
         // Only attach if the skull is available (not already held or in cauldron)
         if (!skullHeldRef.current && !skullInCauldronRef.current &&
-            gripper.distanceTo(new THREE.Vector3(...SKULL_REST)) <= REACH_THRESHOLD) {
+            gripper.distanceTo(new THREE.Vector3(...skullRestPositionRef.current)) <= REACH_THRESHOLD) {
           skullHeldRef.current = true;
           setSkullHeld(true);
           setSkullInCauldron(false);
         }
       } else if (kind === 'release') {
-        if (!skullHeldRef.current ||
-            gripper.distanceTo(new THREE.Vector3(...SKULL_DROP)) > REACH_THRESHOLD) return;
+        if (!skullHeldRef.current) return;
+        const inCauldron = gripper.distanceTo(new THREE.Vector3(...CAULDRON_POSITION)) <= REACH_THRESHOLD;
+        if (!inCauldron) {
+          const position = skullDropPosition(gripper.x, gripper.z);
+          skullRestPositionRef.current = position;
+          setSkullRestPosition(position);
+        }
         skullHeldRef.current = false;
-        skullInCauldronRef.current = true;
+        skullInCauldronRef.current = inCauldron;
         setSkullHeld(false);
-        setSkullInCauldron(true);
+        setSkullInCauldron(inCauldron);
       }
     }
     onPropEventRef.current?.(kind, prop);
@@ -477,7 +486,7 @@ export function LabScene({ plan, onPropEvent, onPropState, reducedMotion }: LabS
         <LabEnvironment />
         <Workbench />
         <Candle reducedMotion={reducedMotion} />
-        <Skull held={skullHeld} inCauldron={skullInCauldron} gripperWorldPos={gripperPos} />
+        <Skull held={skullHeld} inCauldron={skullInCauldron} gripperWorldPos={gripperPos} restPosition={skullRestPosition} />
         <Cauldron bubbling={skullInCauldron} reducedMotion={reducedMotion} />
 
         <RobotLoader
