@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Test engine on save",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)src/engine/.*[.]tsx?$",
+      "action": {
+        "type": "command",
+        "command": "npm test -- src/engine --passWithNoTests"
+      }
+    }
+  ]
+}
